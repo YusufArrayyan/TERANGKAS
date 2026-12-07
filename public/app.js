@@ -300,7 +300,7 @@ function qrisPage() {
   ${preview.length ? `<p>${preview.length} baris ditemukan. Penerimaan dan pengeluaran masuk antrean untuk diperiksa.</p>
     <ul class="timeline">${preview.slice(0,5).map(row => `<li><strong>${money(row.amount)}</strong><span>${dateLabel(row.date)} · ${row.type === 'in' ? 'Uang masuk' : 'Perlu ditandai'}${row.note ? ' · ' + esc(row.note) : ''}</span></li>`).join('')}</ul>
     <div class="actions"><button class="button primary" data-action="import">${icon('check')} Masukkan ke antrean</button><button class="button secondary" data-action="reset-import">Ganti berkas</button></div>`
-    : `<div class="file-drop"><span class="empty-mark">${icon('upload')}</span><label>Pilih berkas mutasi<input type="file" id="qris-file" accept=".csv,text/csv"></label><small>Maksimal 500 baris, 250 KB</small></div>
+    : `<div class="file-drop"><span class="empty-mark">${icon('upload')}</span><label class="file-trigger"><input type="file" id="qris-file" accept=".csv,text/csv"><span class="button secondary">Pilih berkas mutasi</span></label><small>Maksimal 500 baris, 250 KB</small></div>
       <button data-action="sample" class="button secondary">${icon('download')} Unduh contoh CSV</button>`}</section>`;
 }
 function queuePage() {

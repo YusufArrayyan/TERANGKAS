@@ -1,0 +1,147 @@
+1
+00:00:00,000 --> 00:00:03,963
+Ini Terangkas, buku kas untuk usaha kecil.
+
+2
+00:00:03,963 --> 00:00:11,512
+Di beranda, pemilik melihat uang masuk, biaya
+usaha, dan uang yang diambil untuk
+
+3
+00:00:11,512 --> 00:00:13,211
+keperluan pribadi.
+
+4
+00:00:13,211 --> 00:00:16,608
+Ketiganya membentuk sisa uang usaha.
+
+5
+00:00:17,160 --> 00:00:21,508
+Untuk mencatat penjualan tunai, pilih Uang
+Masuk.
+
+6
+00:00:21,508 --> 00:00:25,146
+Isi nominal, pilih kategori, lalu simpan.
+
+7
+00:00:25,146 --> 00:00:30,913
+Buka Riwayat untuk melihat asal transaksi dan
+mengoreksi catatan.
+
+8
+00:00:30,913 --> 00:00:38,100
+Saat sinyal putus, perubahan tersimpan di
+perangkat dan dikirim ketika tersambung
+
+9
+00:00:38,100 --> 00:00:38,544
+lagi.
+
+10
+00:00:39,080 --> 00:00:45,244
+Untuk pembayaran non tunai, unggah mutasi Kyu
+Ris dalam format CSV.
+
+11
+00:00:45,244 --> 00:00:49,292
+Periksa pratinjau, lalu masukkan ke antrean.
+
+12
+00:00:49,292 --> 00:00:54,812
+Pengeluaran ditandai sebagai biaya usaha atau
+ambil pribadi.
+
+13
+00:00:54,812 --> 00:00:58,952
+Baris yang diabaikan tidak mengubah arus kas.
+
+14
+00:00:59,520 --> 00:01:04,854
+Pada demo ini, simulator berperan sebagai
+perangkat kasir IoT.
+
+15
+00:01:04,854 --> 00:01:11,737
+Setelah penjualan dikonfirmasi, pengirim
+memakai HTTPS dan kunci perangkat untuk
+
+16
+00:01:11,737 --> 00:01:16,555
+mengirim ID perangkat, ID transaksi, nominal,
+dan waktu.
+
+17
+00:01:16,555 --> 00:01:22,062
+Kirim ulang dengan ID yang sama menghasilkan
+satu baris antrean.
+
+18
+00:01:22,062 --> 00:01:27,654
+Pemilik mencocokkan data dan baru mencatatnya
+sebagai uang masuk.
+
+19
+00:01:27,654 --> 00:01:32,472
+Aplikasi menyimpan asal transaksi sebagai
+perangkat IoT.
+
+20
+00:01:33,040 --> 00:01:37,253
+Ringkasan memperlihatkan sumber data dan sisa
+kas.
+
+21
+00:01:37,253 --> 00:01:42,139
+Pilih periode yang punya catatan di setidaknya
+tiga bulan.
+
+22
+00:01:42,139 --> 00:01:45,425
+Masukkan cicilan per bulan dan lamanya.
+
+23
+00:01:45,425 --> 00:01:52,249
+Terangkas membandingkan penjualan normal, turun
+lima belas persen, dan turun tiga
+
+24
+00:01:52,249 --> 00:01:53,345
+puluh persen.
+
+25
+00:01:53,345 --> 00:01:57,136
+Hasilnya adalah perkiraan dari catatan usaha.
+
+26
+00:01:57,680 --> 00:02:04,640
+Saat siap berbagi, tentukan penerima, tujuan,
+periode, dan masa berlaku.
+
+27
+00:02:04,640 --> 00:02:08,023
+Penerima membuka salinan baca saja.
+
+28
+00:02:08,023 --> 00:02:15,080
+Pemilik bisa melihat kapan tautan dibuka dan
+mencabut izin sewaktu waktu.
+
+29
+00:02:15,640 --> 00:02:21,732
+Itulah alur Terangkas, dari mencatat transaksi
+sampai membagikan ringkasan.
+
+30
+00:02:21,732 --> 00:02:26,036
+Integrasi perangkat pada video ini memakai
+simulator.
+
+31
+00:02:26,036 --> 00:02:32,453
+Perangkat fisik dapat memakai API yang sama
+setelah disesuaikan dengan keluaran
+
+32
+00:02:32,453 --> 00:02:33,184
+kasirnya.

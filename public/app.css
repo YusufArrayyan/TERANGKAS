@@ -193,8 +193,9 @@ details summary { min-height: 44px; display: list-item; padding: 10px 1px; color
 .empty-mark { margin-bottom: 10px; }
 .empty p { margin: 7px auto 12px; }
 .file-drop { display: grid; justify-items: center; gap: 3px; background: #f8faf7; border: 1px dashed #9eaf9e; text-align: center; padding: 22px 12px; border-radius: 16px; margin: 14px 0; }
-.file-drop label { display: grid; gap: 8px; font-weight: 720; width: min(100%,330px); }
-.file-drop input::file-selector-button { background: #edf2ea; border: 1px solid var(--line); padding: 4px 8px; border-radius: 6px; margin-right: 7px; }
+.file-trigger { position: relative; display: inline-grid; cursor: pointer; }
+.file-trigger input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.file-trigger:focus-within .button { outline: 3px solid #426f44; outline-offset: 3px; }
 .steps { padding-left: 21px; color: var(--body); }
 .steps li { margin-bottom: 9px; }
 .device-line { display: flex; gap: 11px; align-items: center; margin-top: 15px; }

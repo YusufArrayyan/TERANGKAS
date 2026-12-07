@@ -43,3 +43,10 @@ Kirim hanya setelah kasir mengonfirmasi transaksi. Simpan ID peristiwa yang sama
 Aplikasi menggunakan satu pemilik dan satu buku kas per deployment. Tampilan pendamping menyajikan status mencatat melalui akun pemilik. Akses pihak luar menggunakan tautan ringkasan baca-saja. Bidang penerima mencatat tujuan izin. Pembuka tautan tercatat sebagai waktu akses, tanpa verifikasi identitas pembuka.
 
 Impor QRIS menggunakan CSV dengan kolom `tanggal,jenis,nominal,catatan,referensi`. Contoh format dapat diunduh di layar Unggah QRIS. Ringkasan bisa disimpan lewat dialog cetak browser. Pilih periode yang berisi catatan minimal tiga bulan. Gunakan data contoh untuk presentasi dan pengujian awal.
+
+## Materi penggunaan dan presentasi
+
+- [Panduan penggunaan visual](output/pdf/panduan-visual-terangkas.pdf)
+- [Video demo dengan narasi Indonesia](output/video/demo-terangkas-dan-integrasi-iot.mp4) dan [subtitel](output/video/terangkas-subtitle-id.srt)
+- [Paket 24 mockup ponsel](output/mockup/mockup-mobile-terangkas.zip)
+- [Mockup ponsel dan desktop untuk esai](output/mockup/terangkas-mobile-pc-untuk-esai.png)
