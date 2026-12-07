@@ -127,11 +127,11 @@ function shell(content, page) {
         <div class="desk-crumb">Ruang usaha <span>/</span> <b>${name}</b></div>
         <div class="tools">
           ${state.demo ? badge('Data contoh', 'demo-label') : ''}
-          <button class="icon-button mobile-menu" type="button" data-action="menu" aria-expanded="${menuOpen}" aria-label="Buka menu">${icon('menu')}</button>
-          <button class="profile" type="button" data-action="profile" aria-expanded="${profileOpen}" aria-label="Akun usaha">${esc(state.business.split(/\s+/).slice(0,2).map(word => Array.from(word)[0]?.toUpperCase()).join('') || 'U')}</button>
+          <button class="icon-button mobile-menu" type="button" data-action="menu" aria-expanded="${menuOpen}" aria-controls="more-navigation" aria-label="Menu lainnya">${icon('menu')}</button>
+          <button class="profile" type="button" data-action="profile" aria-expanded="${profileOpen}" aria-controls="account-navigation" aria-label="Akun usaha">${esc(state.business.split(/\s+/).slice(0,2).map(word => Array.from(word)[0]?.toUpperCase()).join('') || 'U')}</button>
         </div>
-        ${menuOpen ? `<nav class="popover menu-panel" aria-label="Menu lainnya">${nav.map(item => link(...item, active)).join('')}</nav>` : ''}
-        ${profileOpen ? `<nav class="popover profile-panel" aria-label="Akun">${link('akun','user','Pengaturan usaha',active)}${link('pendamping','shield','Tampilan pendamping',active)}</nav>` : ''}
+        <nav id="more-navigation" class="popover menu-panel" aria-label="Menu lainnya" ${menuOpen ? '' : 'hidden'}>${nav.map(item => link(...item, active)).join('')}</nav>
+        <nav id="account-navigation" class="popover profile-panel" aria-label="Akun" ${profileOpen ? '' : 'hidden'}>${link('akun','user','Pengaturan usaha',active)}${link('pendamping','shield','Tampilan pendamping',active)}</nav>
       </div>
       <main id="main-content" tabindex="-1">
         ${!online ? `<div class="offline">${icon('cloud')} <span>Tanpa sinyal. Catatan baru tersimpan di ponsel.</span></div>` : ''}
@@ -166,24 +166,27 @@ function home(entries) {
   const greeting = state.business;
   const count = pending().length;
   const actions = Object.entries(flows).map(([type, item]) => `<a class="flow-action" href="#transaksi/${type}">${flowIcon(type)}<strong>${item.label}</strong>${icon('right')}</a>`).join('');
-  return `${heading(esc(greeting), 'Buku kas usaha', button('Catat transaksi','catat','plus','primary'))}
+  return `${heading(esc(greeting), 'Buku kas usaha')}
   <div class="dashboard">
     <section class="card balance">
-      <div class="section-heading"><h2>Arus kas bulan ini</h2><button class="period-pill" type="button" data-action="period">${icon('calendar')} ${periodTitle(currentMonth)} ${icon('right')}</button></div>
+      <div class="section-heading"><h2>Ringkasan kas</h2><button class="period-pill" type="button" data-action="period">${icon('calendar')} ${periodTitle(currentMonth)} ${icon('right')}</button></div>
       <label class="period-picker" hidden>Pilih bulan <input type="month" data-input="current-month" value="${currentMonth}" max="${today().slice(0,7)}"></label>
-      <div class="balance-main"><div><span>Sisa setelah ambil pribadi</span><strong class="balance-number">${money(summary.net)}</strong></div>
-      ${previous.count ? `<span class="comparison ${difference < 0 ? 'lower' : ''}">${icon(difference < 0 ? 'down' : 'up')} ${difference === 0 ? 'Sama seperti bulan lalu' : `${money(Math.abs(difference))} ${difference > 0 ? 'lebih banyak' : 'lebih sedikit'} dari bulan lalu`}</span>` : ''}</div>
+      <div class="balance-main"><div><span>Sisa setelah pengambilan pribadi</span><strong class="balance-number">${money(summary.net)}</strong></div>
+      ${previous.count ? `<span class="comparison ${difference < 0 ? 'lower' : ''}">${difference ? icon(difference < 0 ? 'down' : 'up') : ''} ${difference === 0 ? 'Sama seperti bulan lalu' : `${money(Math.abs(difference))} ${difference > 0 ? 'lebih banyak' : 'lebih sedikit'} dari bulan lalu`}</span>` : ''}</div>
       <div class="metrics">${metric('in',summary.in,'gain')}${metric('cost',summary.cost)}${metric('draw',summary.draw)}</div>
     </section>
-    <section class="card trend"><div class="section-heading"><div><h2>Sisa uang usaha</h2><p>Enam bulan terakhir</p></div>${icon('chart')}</div>
-      ${chart(months(6,currentMonth).map(month => ({ month, ...totals(entries, month) })))}
-      <a class="inline-link" href="#ringkasan">Lihat ringkasan ${icon('arrow')}</a>
+    <section class="card quick" aria-labelledby="quick-heading">
+      <h2 id="quick-heading">Catat cepat</h2>
+      <div class="quick-actions">${actions}</div>
     </section>
+    ${count ? `<section class="card review-strip"><span class="review-icon">${icon('list')}</span><div><h2>${count} transaksi menunggu pemeriksaan</h2><p>Cocokkan kiriman QRIS dan perangkat sebelum dicatat.</p></div><a class="inline-link" href="#antrean/all">Periksa antrean ${icon('arrow')}</a></section>` : ''}
     <section class="card activity"><div class="section-heading"><h2>Catatan terbaru</h2><a class="inline-link" href="#riwayat">Lihat semua ${icon('arrow')}</a></div>
       ${entriesList(entries.filter(row => !row.deleted && row.date.slice(0,7) === currentMonth).slice(0,4), true)}
     </section>
-    <section class="card quick"><div class="section-heading"><h2>Catat cepat</h2></div>${actions}</section>
-    ${count ? `<section class="card review-strip"><span class="review-icon">${icon('list')}</span><div><h2>${count} baris perlu diperiksa</h2><p>Periksa data dari QRIS dan perangkat.</p></div><a class="inline-link" href="#antrean/all">Buka antrean ${icon('arrow')}</a></section>` : ''}
+    <section class="card trend"><div class="section-heading"><div><h2>Sisa kas per bulan</h2><p>Enam bulan terakhir</p></div>${icon('chart')}</div>
+      ${chart(months(6,currentMonth).map(month => ({ month, ...totals(entries, month) })))}
+      <a class="inline-link" href="#ringkasan">Lihat ringkasan ${icon('arrow')}</a>
+    </section>
   </div>`;
 }
 
@@ -558,8 +561,8 @@ app.addEventListener('click', async event => {
         if (!picker.hidden) picker.querySelector('input').focus();
         break;
       }
-      case 'menu': menuOpen = !menuOpen; profileOpen = false; render(); break;
-      case 'profile': profileOpen = !profileOpen; menuOpen = false; render(); break;
+      case 'menu': menuOpen = !menuOpen; profileOpen = false; render(); document.querySelector('[data-action=menu]')?.focus(); break;
+      case 'profile': profileOpen = !profileOpen; menuOpen = false; render(); document.querySelector('[data-action=profile]')?.focus(); break;
       case 'print': window.print(); break;
       case 'refresh': online = navigator.onLine; await refresh(); await flush(); break;
       case 'sync': online = navigator.onLine; await flush(); break;
@@ -591,6 +594,14 @@ app.addEventListener('click', async event => {
     }
   } catch (error) { notify(error.message === 'Failed to fetch' ? 'Fitur ini memerlukan sambungan internet.' : error.message); }
   finally { target.disabled = false; }
+});
+window.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || (!menuOpen && !profileOpen)) return;
+  const trigger = menuOpen ? 'menu' : 'profile';
+  menuOpen = false;
+  profileOpen = false;
+  render();
+  document.querySelector(`[data-action="${trigger}"]`)?.focus();
 });
 window.addEventListener('hashchange', () => { menuOpen = false; profileOpen = false; render(); window.scrollTo(0,0); document.querySelector('#main-content')?.focus({ preventScroll:true }); });
 window.addEventListener('online', async () => { online = true; await refresh(); await flush(); });
