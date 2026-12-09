@@ -2,6 +2,12 @@
 
 Buku kas web untuk pemilik usaha mikro. Pisahkan uang masuk, biaya usaha, dan pengambilan pribadi. Periksa mutasi QRIS atau kiriman kasir sebelum menghitungnya, uji cicilan, lalu bagikan salinan ringkasan baca-saja dengan izin yang dapat dicabut.
 
+## Demo untuk juri
+
+Buka [demo TERANGKAS](https://terangkas.onrender.com/demo) atau pilih **Coba demo tanpa kunci** di halaman masuk. Demo memuat data contoh, termasuk transaksi kasir di antrean IoT. Gunakan data contoh saat menguji unggahan dan pencatatan.
+
+Perubahan demo tersimpan sementara dalam sesi browser dan terpisah dari buku kas pemilik. Pratinjau salinan ringkasan dapat dibuka dari sesi yang membuatnya. Sesi demo bisa dimulai kembali setelah layanan dimulai ulang.
+
 ## Menjalankan aplikasi
 
 Gunakan Node.js 24.

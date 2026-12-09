@@ -34,8 +34,10 @@ const titles = {
   akun:['Pengaturan usaha','Atur nama usaha dan unduh salinan catatan.'],
   pendamping:['Tampilan pendamping','Lihat kebiasaan mencatat tanpa membuka nominal transaksi.']
 };
-const cacheKey = 'terangkas-cache-v1';
-const queueKey = 'terangkas-queue-v1';
+const juryDemo = /^\/demo(?:\/|$)/.test(location.pathname);
+const cacheKey = juryDemo ? 'terangkas-demo-cache-v1' : 'terangkas-cache-v1';
+const queueKey = juryDemo ? 'terangkas-demo-queue-v1' : 'terangkas-queue-v1';
+const sharePath = juryDemo ? '/demo/share/' : '/share/';
 function fromLocal(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
 }
@@ -65,7 +67,7 @@ function notify(message) {
   noticeTimer = setTimeout(() => notice.classList.remove('visible'), 5500);
 }
 async function api(path, body) {
-  const response = await fetch('/api/' + path, body === undefined ? { cache: 'no-store' } : {
+  const response = await fetch((juryDemo ? '/api/demo/' : '/api/') + path, body === undefined ? { cache: 'no-store' } : {
     method: 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body), cache: 'no-store'
   });
   const result = await response.json();
@@ -80,7 +82,7 @@ function setQueue(value) {
   localStorage.setItem(queueKey, JSON.stringify(value));
   queue = value;
 }
-const sharedId = /^\/share\/([a-f0-9]{48})$/.exec(location.pathname)?.[1];
+const sharedId = /^(?:\/demo)?\/share\/([a-f0-9]{48})$/.exec(location.pathname)?.[1];
 const route = () => (location.hash.slice(1).split('/')[0] || 'beranda');
 const detail = () => location.hash.slice(1).split('/')[1];
 function go(page) {
@@ -276,7 +278,7 @@ function sharePage() {
       return `<article class="grant"><div class="section-heading"><h3>${esc(grant.recipient)}</h3>${badge(status,tone)}</div>
         <p>${esc(grant.purpose)} · ${periodText(grant.start,grant.end)}</p><p>Berlaku sampai ${new Date(grant.expires).toLocaleDateString('id-ID')} · ${grant.accesses.length} kali dibuka</p>
         ${grant.accesses.length ? `<details><summary>Riwayat akses</summary><ul>${grant.accesses.map(at => `<li>Dibuka ${new Date(at).toLocaleString('id-ID')}</li>`).join('')}</ul></details>` : ''}
-        ${status === 'Aktif' ? `<div class="actions"><button class="button secondary" type="button" data-copy="${grant.id}">Salin tautan</button><a class="button secondary" href="/share/${grant.id}">Buka salinan</a><button class="button danger" type="button" data-revoke="${grant.id}">Cabut izin</button></div>` : ''}</article>`;
+        ${status === 'Aktif' ? `<div class="actions">${juryDemo ? '' : `<button class="button secondary" type="button" data-copy="${grant.id}">Salin tautan</button>`}<a class="button secondary" href="${sharePath}${grant.id}">${juryDemo ? 'Pratinjau salinan' : 'Buka salinan'}</a><button class="button danger" type="button" data-revoke="${grant.id}">Cabut izin</button></div>` : ''}</article>`;
     }).join('') : empty('Belum ada izin berbagi','Ringkasan tetap tersimpan di buku kas sampai kamu membagikannya.')}</section>`;
 }
 function grantForm() {
@@ -340,7 +342,9 @@ function companion(entries) {
 function loginPage() {
   return `<main class="standalone login" id="main-content">${logo}${heading('Masuk ke buku kas','Gunakan kunci akses usaha untuk melanjutkan.')}
   <form id="login-form" class="card form"><label>Kunci akses<input type="password" name="key" autocomplete="current-password" required></label>
-  <button type="submit" class="button primary">Masuk ${icon('arrow')}</button></form></main>`;
+  <button type="submit" class="button secondary">Masuk ${icon('arrow')}</button></form>
+  <section class="card form login-demo"><div><h2>Demo TERANGKAS</h2><p>Coba pencatatan, antrean IoT, dan uji cicilan dengan data contoh.</p></div>
+  <a class="button primary" href="/demo">Coba demo tanpa kunci ${icon('arrow')}</a></section></main>`;
 }
 
 function render() {
@@ -512,7 +516,7 @@ app.addEventListener('submit', async event => {
         const grant = await api('share', { ...fields, days:Number(fields.days), consent:fields.consent === 'on' });
         state.grants.unshift(grant);
         go('bagikan');
-        notify('Izin dibuat. Salin tautan untuk dibagikan.');
+        notify(juryDemo ? 'Izin demo dibuat. Buka pratinjau di browser ini.' : 'Izin dibuat. Salin tautan untuk dibagikan.');
         break;
       }
       case 'business-form':
@@ -543,7 +547,7 @@ app.addEventListener('click', async event => {
       go('riwayat');
       notify('Catatan dihapus.');
     } else if (copy) {
-      const url = new URL('/share/' + copy,location.origin).href;
+      const url = new URL(sharePath + copy,location.origin).href;
       try { await navigator.clipboard.writeText(url); notify('Tautan disalin.'); }
       catch { prompt('Salin tautan ringkasan',url); }
     } else if (revoke && confirm('Cabut izin? Penerima tidak akan dapat membuka tautan lagi.')) {

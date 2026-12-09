@@ -1,4 +1,4 @@
-const cacheName = 'terangkas-shell-v3';
+const cacheName = 'terangkas-shell-v4';
 const shell = ['/', '/app.js', '/app.css', '/cash.js', '/logo.png', '/icon.png', '/icon-large.png', '/manifest.webmanifest'];
 self.addEventListener('install', event => event.waitUntil(
   caches.open(cacheName).then(cache => cache.addAll(shell)).then(() => self.skipWaiting())

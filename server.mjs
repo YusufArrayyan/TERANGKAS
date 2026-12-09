@@ -26,10 +26,10 @@ const hash = value => createHash('sha256').update(value).digest('hex');
 const publicGrant = ({ snapshot, ...grant }) => grant;
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
-function initial() {
+function initial(example = localDemo) {
   const current = today();
   const period = months(6);
-  const entries = localDemo ? period.flatMap((month, index) => {
+  const entries = example ? period.flatMap((month, index) => {
     const amount = [4100000, 4820000, 4530000, 5400000, 5720000, 6600000][index];
     return [
       ['in', amount - 185000, 'Penjualan warung', 'qris', '02'],
@@ -41,8 +41,8 @@ function initial() {
       type, amount: nominal, note, source, category: flows[type].categories[0], updated: stamp(), revisions: []
     }));
   }) : [];
-  return { business: localDemo ? 'Warung Sari Rasa' : 'Usaha saya', entries,
-    inbox: localDemo ? [{ id: 'demo-iot', amount: 65000, date: current, device: 'kasir-demo', source: 'iot', type: 'in', status: 'pending', received: stamp() },
+  return { business: example ? 'Warung Sari Rasa' : 'Usaha saya', entries,
+    inbox: example ? [{ id: 'demo-iot', amount: 65000, date: current, device: 'kasir-demo', source: 'iot', type: 'in', status: 'pending', received: stamp() },
       { id: 'demo-qris', amount: 82000, date: current, source: 'qris', type: null, note: 'Mutasi keluar', status: 'pending', received: stamp() }] : [],
     grants: [], applied: [] };
 }
@@ -57,10 +57,38 @@ if (database) {
   catch (error) { if (error.code !== 'ENOENT') throw error; state = initial(); }
 }
 
-async function read() {
+const demoSessions = new Map();
+const demoLifetime = 8 * 60 * 60 * 1000;
+const demoRequest = req => req.path.toLowerCase().startsWith('/api/demo/');
+const bookRoute = path => ['/api' + path, '/api/demo' + path];
+
+function demoSession(req, res, create = true) {
+  const cookie = req.headers.cookie?.split(/;\s*/).find(value => value.startsWith('terangkas_demo='))?.split('=')[1];
+  const now = Date.now();
+  for (const [id, session] of demoSessions) if (session.expires <= now) demoSessions.delete(id);
+  const existing = demoSessions.get(cookie);
+  if (existing || !create) return existing;
+
+  if (demoSessions.size >= 128) demoSessions.delete(demoSessions.keys().next().value);
+  const id = randomBytes(24).toString('hex');
+  const session = { data: initial(true), expires: now + demoLifetime };
+  demoSessions.set(id, session);
+  res.cookie('terangkas_demo', id, { path: '/api/demo', maxAge: demoLifetime, httpOnly: true, secure: production, sameSite: 'lax' });
+  return session;
+}
+
+async function read(req) {
+  if (req.demoSession) return req.demoSession.data;
   return database ? (await database.query('SELECT data FROM terangkas_state WHERE id = 1')).rows[0].data : state;
 }
-function change(action) {
+function change(req, action) {
+  if (req.demoSession) {
+    const draft = structuredClone(req.demoSession.data);
+    const result = action(draft);
+    if (Buffer.byteLength(JSON.stringify(draft)) > 200000) throw fail(409, 'Ruang penyimpanan demo sudah penuh.');
+    req.demoSession.data = draft;
+    return result;
+  }
   if (!database) {
     const result = writing.then(async () => {
       const draft = structuredClone(state);
@@ -102,6 +130,10 @@ function authenticated(req) {
   return Number(expires) > Date.now() && same(signature(expires), signed);
 }
 function owner(req, res, next) {
+  if (demoRequest(req)) {
+    req.demoSession = demoSession(req, res);
+    return next();
+  }
   if (!authenticated(req)) return next(fail(401, 'Masuk lagi untuk melanjutkan.'));
   next();
 }
@@ -118,9 +150,9 @@ function flow(type) {
   if (!Object.hasOwn(flows, type)) throw fail(400, 'Pilih jenis arus.');
   return type;
 }
-function view(data) {
+function view(req, data) {
   return { business: data.business, entries: data.entries, inbox: data.inbox, grants: data.grants.map(publicGrant),
-    demo: localDemo, deviceEnabled: Boolean(deviceToken) };
+    demo: Boolean(req.demoSession) || localDemo, deviceEnabled: !req.demoSession && Boolean(deviceToken) };
 }
 
 app.disable('x-powered-by');
@@ -140,7 +172,7 @@ app.get('/health', async (_req, res) => {
   if (database) await database.query('SELECT 1');
   res.json({ ok: true });
 });
-app.get('/api/state', owner, async (_req, res) => res.json(view(await read())));
+app.get(bookRoute('/state'), owner, async (req, res) => res.json(view(req, await read(req))));
 app.post('/api/login', (req, res) => {
   if (!localDemo && !same(req.body?.key, ownerKey)) throw fail(401, 'Kunci masuk belum cocok.');
   if (!localDemo) {
@@ -154,11 +186,11 @@ app.post('/api/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.post('/api/entries', owner, async (req, res) => {
+app.post(bookRoute('/entries'), owner, async (req, res) => {
   const { id, op, action, input = {} } = req.body ?? {};
   if (!key.test(id || '') || !key.test(op || '')) throw fail(400, 'Catatan belum lengkap.');
-  const next = await change(data => {
-    if (data.applied.includes(op)) return view(data);
+  const next = await change(req, data => {
+    if (data.applied.includes(op)) return view(req, data);
     const existing = data.entries.find(entry => entry.id === id);
     if (action === 'delete') {
       if (!existing || existing.deleted) throw fail(404, 'Catatan sudah tidak tersedia.');
@@ -178,12 +210,12 @@ app.post('/api/entries', owner, async (req, res) => {
       } else throw fail(409, 'Catatan sudah dihapus.');
     } else throw fail(400, 'Tindakan tidak dikenali.');
     data.applied.push(op);
-    return view(data);
+    return view(req, data);
   });
   res.json(next);
 });
 
-app.post('/api/import', owner, async (req, res) => {
+app.post(bookRoute('/import'), owner, async (req, res) => {
   const rows = req.body?.rows;
   if (!Array.isArray(rows) || !rows.length || rows.length > 500) throw fail(400, 'Unggah antara 1 dan 500 baris.');
   const prepared = rows.map((row, index) => {
@@ -192,7 +224,7 @@ app.post('/api/import', owner, async (req, res) => {
     const identity = clean(row.reference, 80) || JSON.stringify([item.type, item.amount, item.date, item.note, index]);
     return { ...item, id: 'qris-' + hash(identity).slice(0, 32) };
   });
-  res.json(await change(data => {
+  res.json(await change(req, data => {
     const known = new Set(data.inbox.map(item => item.id));
     let added = 0;
     for (const item of prepared) {
@@ -201,7 +233,7 @@ app.post('/api/import', owner, async (req, res) => {
       data.inbox.push(item);
       added++;
     }
-    return { added, duplicates: prepared.length - added, state: view(data) };
+    return { added, duplicates: prepared.length - added, state: view(req, data) };
   }));
 });
 
@@ -214,7 +246,7 @@ app.post('/api/device/events', async (req, res) => {
   const date = requireDate(new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta' }).format(new Date(occurred)));
   const id = 'iot-' + hash(device + ':' + event).slice(0, 32);
   requireAmount(amount);
-  const duplicate = await change(data => {
+  const duplicate = await change(req, data => {
     const existing = data.inbox.find(item => item.id === id);
     if (existing) {
       if (existing.amount !== amount || existing.date !== date) throw fail(409, 'ID peristiwa sudah dipakai untuk transaksi lain.');
@@ -226,11 +258,11 @@ app.post('/api/device/events', async (req, res) => {
   res.status(duplicate ? 200 : 201).json({ duplicate, id });
 });
 
-app.post('/api/inbox/:id', owner, async (req, res) => {
-  res.json(await change(data => {
+app.post(bookRoute('/inbox/:id'), owner, async (req, res) => {
+  res.json(await change(req, data => {
     const item = data.inbox.find(row => row.id === req.params.id);
     if (!item) throw fail(404, 'Baris tidak ditemukan.');
-    if (item.status !== 'pending') return view(data);
+    if (item.status !== 'pending') return view(req, data);
     const decision = req.body?.type;
     if (decision === 'ignore') item.status = 'ignored';
     else {
@@ -241,11 +273,11 @@ app.post('/api/inbox/:id', owner, async (req, res) => {
         note: item.note || (item.device && `Penjualan · ${item.device}`) || 'Mutasi QRIS',
         category: flows[type].categories[0], updated: stamp(), revisions: [] });
     }
-    return view(data);
+    return view(req, data);
   }));
 });
 
-app.post('/api/share', owner, async (req, res) => {
+app.post(bookRoute('/share'), owner, async (req, res) => {
   const { start, end, days, consent } = req.body ?? {};
   const recipient = clean(req.body?.recipient, 80);
   const purpose = clean(req.body?.purpose, 100);
@@ -253,7 +285,7 @@ app.post('/api/share', owner, async (req, res) => {
       end < start || end > today().slice(0, 7) || start < months(24, end)[0] || ![7, 14, 30].includes(days)) {
     throw fail(400, 'Lengkapi penerima, tujuan, periode, dan persetujuan.');
   }
-  res.status(201).json(await change(data => {
+  res.status(201).json(await change(req, data => {
     const summary = report(data.entries, start, end);
     if (summary.recordedMonths < 3) throw fail(400, 'Pilih periode dengan catatan di minimal 3 bulan.');
     const snapshot = { business: data.business, summary, created: stamp() };
@@ -264,16 +296,20 @@ app.post('/api/share', owner, async (req, res) => {
     return publicGrant(grant);
   }));
 });
-app.post('/api/share/:id/revoke', owner, async (req, res) => {
-  res.json(await change(data => {
+app.post(bookRoute('/share/:id/revoke'), owner, async (req, res) => {
+  res.json(await change(req, data => {
     const grant = data.grants.find(item => item.id === req.params.id);
     if (!grant) throw fail(404, 'Izin tidak ditemukan.');
     grant.revoked ||= stamp();
-    return view(data);
+    return view(req, data);
   }));
 });
-app.get('/api/shared/:id', async (req, res) => {
-  const result = await change(data => {
+app.get(bookRoute('/shared/:id'), async (req, res) => {
+  if (demoRequest(req)) {
+    req.demoSession = demoSession(req, res, false);
+    if (!req.demoSession) throw fail(404, 'Buka pratinjau dari sesi demo yang membuatnya.');
+  }
+  const result = await change(req, data => {
     const grant = data.grants.find(item => item.id === req.params.id);
     if (!grant) throw fail(404, 'Tautan ringkasan tidak ditemukan.');
     if (grant.revoked) throw fail(410, 'Izin dicabut oleh pemilik.');
@@ -284,14 +320,15 @@ app.get('/api/shared/:id', async (req, res) => {
   });
   res.json(result);
 });
-app.post('/api/business', owner, async (req, res) => {
+app.post(bookRoute('/business'), owner, async (req, res) => {
   const business = clean(req.body?.business, 60);
   if (!business) throw fail(400, 'Isi nama usaha.');
-  res.json(await change(data => { data.business = business; return view(data); }));
+  res.json(await change(req, data => { data.business = business; return view(req, data); }));
 });
 
 app.use('/api', (_req, _res, next) => next(fail(404, 'Halaman tidak ditemukan.')));
 app.use(express.static(appDir));
+app.get(['/demo', /^\/demo\/share\/[a-f0-9]{48}$/], (_req, res) => res.sendFile(file));
 app.get(/^\/share\/[a-f0-9]{48}$/, (_req, res) => res.sendFile(file));
 app.use((error, _req, res, _next) => {
   const status = error.status || 500;
